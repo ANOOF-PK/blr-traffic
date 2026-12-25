@@ -8,15 +8,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#150e28;--panel:#2a1f3d;--line:#a591b8;--gold:#ffd43b;--fg:#fff6f0}
-body{margin:0;background:var(--bg);color:var(--fg);font:500 17px/1.4 'Pixelify Sans',ui-monospace,monospace}
-main{display:flex;flex-direction:column;align-items:center;gap:10px;padding-block:4px 14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+html{box-sizing:border-box}
+body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--bg);color:var(--fg);font:500 17px/1.4 'Pixelify Sans',ui-monospace,monospace}
+main{box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding-block:4px 8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #stage{position:relative}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
 button{font:700 17px 'Pixelify Sans',ui-monospace,monospace;color:var(--fg);background:var(--panel);border:3px solid var(--line);box-shadow:0 4px 0 #0d0a1a;border-radius:6px;padding:10px 12px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff}
 .gold{background:var(--gold);color:#24152a;border-color:#fff0a0;box-shadow:0 4px 0 #a84f19}
 .hot{position:absolute;background:none;border:0;box-shadow:none;padding:0}
-.cover{position:absolute;inset:0;display:flex;background:#130d25cc;padding:10px;overflow:auto}
+.cover{position:absolute;inset:0;display:flex;touch-action:pan-y;overscroll-behavior:contain;background:#130d25cc;padding:10px;overflow:auto}
 .panel{margin:auto;background:var(--panel);border:4px solid var(--line);border-radius:8px;padding:14px;width:min(100%,320px);box-sizing:border-box;text-align:center;display:flex;flex-direction:column;gap:12px}
 h2{margin:0;color:var(--gold);font-size:24px}ol{margin:0;text-align:left}
 .pick{display:flex;gap:6px}.pick button{flex:1;padding:6px 2px}.pick img{width:100%;display:block}
@@ -24,7 +26,7 @@ h2{margin:0;color:var(--gold);font-size:24px}ol{margin:0;text-align:left}
 #hud{position:absolute;top:8px;left:8px;right:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 #hud div{background:#2a1f3dee;border:3px solid var(--line);border-radius:6px;text-align:center;font-size:clamp(14px,3.8vw,18px)}
 #hud p{grid-column:1/-1;margin:0;justify-self:center;background:#14503f;border:2px solid #f2e9dc;border-radius:4px;padding:1px 10px;font-size:14px}
-#controls{display:flex;gap:10px;width:100%;max-width:440px}#controls[hidden]{display:none}#controls button{flex:1;min-height:52px}
+#controls{flex:none;display:flex;gap:10px;width:100%;max-width:440px}#controls[hidden]{display:none}#controls button{flex:1;min-height:52px}
 </style>
 <main>
  <div id="stage"><canvas id="c" role="img" aria-label="Bangalore Traffic Block"></canvas><div id="ui"></div></div>
@@ -161,10 +163,14 @@ function ui(over){const u=$('ui');u.textContent='';$('controls').hidden=mode!=='
  }else{u.innerHTML='<div id="hud"><div id="dist"></div><div id="coin"></div><div id="pat"></div><p id="next"></p></div>';stats();if(over)panel(over)}
 }
 function size(){portrait=innerWidth<innerHeight;W=portrait?720:1536;H=portrait?1180:1024;GY=portrait?860:720;cv.width=W;cv.height=H;x.imageSmoothingEnabled=false;
- $('stage').style.width=Math.min(innerWidth-32,(innerHeight-(portrait?90:86))*W/H)+'px';layout();if(G)G.y=LANE(G.lane);if(mode!=='over')ui()}
+ $('stage').style.width=Math.min(innerWidth-32,(document.querySelector('main').clientHeight-(portrait?84:80))*W/H)+'px';layout();if(G)G.y=LANE(G.lane);if(mode!=='over')ui()}
 function move(d){if(mode==='run'&&!G.paused)G.lane=Math.max(0,Math.min(2,G.lane+d))}
 $('up').onclick=()=>move(-1);$('down').onclick=()=>move(1);$('pause').onclick=()=>{G.paused=!G.paused;$('pause').textContent=G.paused?'▶':'❚❚'};
-let y0=null;cv.onpointerdown=e=>y0=e.clientY;cv.onpointerup=e=>{if(y0!==null&&Math.abs(e.clientY-y0)>18)move(e.clientY>y0?1:-1);y0=null};
+let y0=null;
+addEventListener('pointerdown',e=>{y0=e.target.closest('button,.cover')?null:e.clientY});
+addEventListener('pointermove',e=>{if(y0!==null&&Math.abs(e.clientY-y0)>24){move(e.clientY>y0?1:-1);y0=null}});
+addEventListener('pointerup',()=>y0=null);addEventListener('pointercancel',()=>y0=null);
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.cover'))e.preventDefault()},{passive:false});
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();move(-1)}if(e.key==='ArrowDown'){e.preventDefault();move(1)}});
 function frame(n){const dt=Math.min(.04,(n-last)/1000)||0;last=n;if(!(mode==='run'&&G.paused)){time+=dt;if(mode==='menu'&&!calm)menuS+=dt*45}if(mode==='run'&&!G.paused)step(dt);draw();requestAnimationFrame(frame)}
 Promise.all(Object.entries(A).map(([k,v])=>new Promise(r=>{I[k]=new Image();I[k].onload=r;I[k].src=v}))).then(()=>{size();addEventListener('resize',size);requestAnimationFrame(frame)});
